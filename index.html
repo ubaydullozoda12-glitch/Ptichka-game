@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Птичка</title>
+<meta name="claude:search" content="Игра «Птичка» в духе Flappy Bird: нажимайте на экран, чтобы птичка взмахивала крыльями и пролетала между трубами. Считаются очки, рекорд сохраняется в браузере. Яркие цвета, светлая и тёмная тема.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#faf7f2;--text:#2b2a28;--muted:#8a857c;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1b19;--text:#f1ede6;--muted:#9d978c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1c1b19;--text:#f1ede6;--muted:#9d978c;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none}
+body{margin:0;background:linear-gradient(160deg,color-mix(in srgb,#ff6b9d 28%,var(--bg)),color-mix(in srgb,#4facfe 28%,var(--bg)));color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;justify-content:center;min-height:100vh;touch-action:manipulation}
+main{width:100%;max-width:400px;padding:16px;text-align:center}
+h1{font-size:30px;margin:0 0 8px;background:linear-gradient(90deg,#ff3b4e,#ffb703,#22d46b,#2f7bff,#c04dff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.score{display:flex;justify-content:space-around;color:var(--muted);font-size:14px;margin-bottom:8px}
+.score b{display:block;font-size:22px;color:var(--text)}
+.wrap{position:relative}
+canvas{width:100%;aspect-ratio:2/3;border-radius:12px;display:block;cursor:pointer}
+.over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(0,0,0,.35);border-radius:12px;color:#fff;font-size:22px;font-weight:700;pointer-events:none}
+.over small{font-size:14px;font-weight:400}
+.hint{color:var(--muted);font-size:13px;margin-top:10px}
+</style>
+</head>
+<body>
+<main>
+<h1>Птичка</h1>
+<div class="score"><div>Очки<b id="sc">0</b></div><div>Рекорд<b id="hi">0</b></div></div>
+<div class="wrap">
+<canvas id="cv" width="320" height="480"></canvas>
+<div class="over" id="ov"><span id="ovt">Готовы?</span><small>Нажмите, чтобы взмахнуть</small></div>
+</div>
+<div class="hint">Нажимайте на экран или пробел</div>
+</main>
+<script>
+const W=320,H=480,GAP=130,x=cv.getContext('2d');
+let by,vy,pipes,score,state='idle',frame,hi=0,raf;
+try{hi=+localStorage.getItem('flappyHi')||0;}catch(e){}
+document.getElementById('hi').textContent=hi;
+function reset(){by=220;vy=0;pipes=[];score=0;frame=0;sc.textContent=0;}
+function flap(){
+if(state==='idle'||state==='dead'){reset();state='play';ov.style.display='none';vy=-6;}
+else vy=-6;}
+function die(){state='dead';if(score>hi){hi=score;document.getElementById('hi').textContent=hi;try{localStorage.setItem('flappyHi',hi);}catch(e){}}
+ovt.textContent='Конец: '+score;ov.style.display='flex';}
+function update(){
+vy+=0.35;by+=vy;frame++;
+if(frame%90===1)pipes.push({x:W,top:60+Math.random()*(H-GAP-120),p:false});
+pipes.forEach(p=>p.x-=2.2);
+pipes=pipes.filter(p=>p.x>-60);
+pipes.forEach(p=>{if(!p.p&&p.x+50<70){p.p=true;score++;sc.textContent=score;}
+if(70+12>p.x&&70-12<p.x+50&&(by-12<p.top||by+12>p.top+GAP))die();});
+if(by>H-40||by<0)die();}
+function draw(){
+const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#4facfe');g.addColorStop(1,'#a8e6ff');x.fillStyle=g;x.fillRect(0,0,W,H);
+pipes.forEach(p=>{x.fillStyle='#22d46b';x.fillRect(p.x,0,50,p.top);x.fillRect(p.x,p.top+GAP,50,H);
+x.fillStyle='#16a34a';x.fillRect(p.x-4,p.top-20,58,20);x.fillRect(p.x-4,p.top+GAP,58,20);});
+x.fillStyle='#ffd000';x.fillRect(0,H-40,W,40);x.fillStyle='#ff8a1f';x.fillRect(0,H-40,W,6);
+x.save();x.translate(70,by);x.rotate(Math.max(-.5,Math.min(1,vy/10)));
+x.fillStyle='#ffd000';x.beginPath();x.arc(0,0,14,0,7);x.fill();
+x.fillStyle='#ff3b4e';x.beginPath();x.moveTo(10,0);x.lineTo(22,4);x.lineTo(10,8);x.fill();
+x.fillStyle='#fff';x.beginPath();x.arc(5,-5,5,0,7);x.fill();x.fillStyle='#222';x.beginPath();x.arc(6,-5,2.2,0,7);x.fill();
+x.fillStyle='#ff8a1f';x.beginPath();x.ellipse(-5,4,7,4,-.4,0,7);x.fill();
+x.restore();}
+function loop(){if(state==='play')update();draw();raf=requestAnimationFrame(loop);}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();flap();});
+addEventListener('keydown',e=>{if(e.code==='Space'||e.key==='ArrowUp'){e.preventDefault();flap();}});
+reset();loop();
+</script>
+</body>
+</html>
